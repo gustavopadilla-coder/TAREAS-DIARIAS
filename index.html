@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rutina Diaria — Supervisor CENDIS</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080c14; --bg2: #0d1220; --surface: #111827; --surface2: #1a2236;
+  --border: #1e2d47; --text: #e2e8f4; --muted: #6b7fa3; --dim: #3a4a6b;
+  --apertura: #38bdf8; --recepcion: #34d399; --despacho: #f97316;
+  --inventario: #a78bfa; --cierre: #fb7185;
+  --pri-1: #ef4444; --pri-2: #f97316; --pri-3: #eab308; --pri-ok: #22c55e;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Space Grotesk',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+/* LOGIN */
+.login-screen { position:fixed; inset:0; background:radial-gradient(ellipse at top,#0d1a2e 0%,#080c14 70%); display:flex; align-items:center; justify-content:center; z-index:1000; padding:20px; }
+.login-screen.hidden { display:none; }
+.login-card { background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:40px 36px; width:100%; max-width:420px; box-shadow:0 20px 60px rgba(0,0,0,0.5); }
+.login-kicker { font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--apertura); margin-bottom:8px; }
+.login-title { font-size:26px; font-weight:700; margin-bottom:6px; letter-spacing:-0.5px; }
+.login-sub { font-size:14px; color:var(--muted); margin-bottom:28px; line-height:1.5; }
+.login-label { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin-bottom:10px; display:block; }
+.supervisor-list { display:flex; flex-direction:column; gap:8px; margin-bottom:20px; }
+.supervisor-btn { background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:14px 18px; color:var(--text); font-family:'Space Grotesk',sans-serif; font-size:15px; font-weight:500; cursor:pointer; text-align:left; display:flex; align-items:center; gap:12px; transition:all 0.15s; }
+.supervisor-btn:hover { border-color:var(--apertura); background:rgba(56,189,248,0.08); }
+.supervisor-avatar { width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg,var(--apertura),var(--inventario)); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; color:#fff; flex-shrink:0; }
+.divider-text { display:flex; align-items:center; gap:12px; color:var(--dim); font-size:11px; margin:16px 0; }
+.divider-text::before, .divider-text::after { content:''; flex:1; height:1px; background:var(--border); }
+.new-user-row { display:flex; gap:8px; }
+.login-input { flex:1; background:var(--bg2); border:1px solid var(--border); border-radius:12px; padding:13px 16px; color:var(--text); font-family:'Space Grotesk',sans-serif; font-size:15px; outline:none; }
+.login-input:focus { border-color:var(--apertura); }
+.login-input::placeholder { color:var(--dim); }
+.btn-primary { background:var(--apertura); border:none; border-radius:12px; padding:13px 20px; color:#04111f; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14px; cursor:pointer; transition:opacity 0.15s; white-space:nowrap; }
+.btn-primary:hover { opacity:0.9; }
+.login-loading { text-align:center; color:var(--muted); font-size:13px; padding:20px; }
+
+/* HEADER */
+.header { background:linear-gradient(135deg,#0d1a2e 0%,#0a1628 100%); border-bottom:1px solid var(--border); padding:18px 24px; position:sticky; top:0; z-index:50; }
+.header-top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.kicker { font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
+h1 { font-size:clamp(18px,4vw,24px); font-weight:700; letter-spacing:-0.5px; }
+h1 span { color:var(--apertura); }
+.user-chip { display:flex; align-items:center; gap:10px; background:var(--surface); border:1px solid var(--border); border-radius:30px; padding:6px 6px 6px 14px; }
+.user-chip-name { font-size:13px; font-weight:600; }
+.user-chip-date { font-size:10px; color:var(--muted); font-family:'JetBrains Mono',monospace; }
+.user-chip-avatar { width:30px; height:30px; border-radius:50%; background:linear-gradient(135deg,var(--apertura),var(--inventario)); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; color:#fff; }
+.logout-btn { background:none; border:none; color:var(--muted); cursor:pointer; font-size:16px; padding:4px; transition:color 0.15s; }
+.logout-btn:hover { color:var(--cierre); }
+
+/* TABS */
+.tabs { display:flex; gap:4px; padding:0 24px; background:var(--bg2); border-bottom:1px solid var(--border); position:sticky; top:71px; z-index:49; overflow-x:auto; }
+.tab { padding:13px 18px; font-size:13px; font-weight:600; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; transition:all 0.15s; white-space:nowrap; }
+.tab:hover { color:var(--text); }
+.tab.active { color:var(--apertura); border-bottom-color:var(--apertura); }
+
+/* PANELS */
+.panel { display:none; }
+.panel.active { display:block; }
+.wrapper { padding:28px 24px 90px; max-width:960px; margin:0 auto; }
+
+/* PROGRESS */
+.progress-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.progress-label { font-size:12px; color:var(--muted); }
+.progress-count { font-family:'JetBrains Mono',monospace; font-size:12px; }
+.progress-bar { height:5px; background:var(--border); border-radius:3px; margin-bottom:28px; overflow:hidden; }
+.progress-fill { height:100%; background:linear-gradient(90deg,var(--apertura),var(--recepcion),var(--despacho)); border-radius:3px; transition:width 0.4s; }
+
+/* SHIFT */
+.shift-block { margin-bottom:36px; }
+.shift-label { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+.shift-time { font-family:'JetBrains Mono',monospace; font-size:20px; font-weight:700; letter-spacing:-1px; color:var(--apertura); min-width:90px; }
+.shift-name { font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:1px; }
+.shift-line { flex:1; height:1px; background:linear-gradient(to right,var(--border),transparent); }
+.tasks { display:flex; flex-direction:column; gap:10px; padding-left:20px; border-left:2px solid var(--border); }
+.task { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 18px; display:grid; grid-template-columns:auto 1fr auto; gap:14px; align-items:start; transition:border-color 0.2s,background 0.2s; cursor:pointer; position:relative; }
+.task::before { content:''; position:absolute; left:-21px; top:22px; width:8px; height:8px; border-radius:50%; background:var(--task-color,var(--muted)); border:2px solid var(--bg); z-index:1; }
+.task:hover { background:var(--surface2); border-color:var(--task-color,var(--border)); }
+.task.done { opacity:0.5; }
+.task.done .task-title { text-decoration:line-through; }
+.task[data-cat="apertura"] { --task-color:var(--apertura); }
+.task[data-cat="recepcion"] { --task-color:var(--recepcion); }
+.task[data-cat="despacho"] { --task-color:var(--despacho); }
+.task[data-cat="inventario"] { --task-color:var(--inventario); }
+.task[data-cat="cierre"] { --task-color:var(--cierre); }
+.task-checkbox { width:22px; height:22px; border:2px solid var(--task-color,var(--border)); border-radius:6px; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:1px; transition:background 0.15s; }
+.task.done .task-checkbox { background:var(--task-color); }
+.task.done .task-checkbox::after { content:'✓'; font-size:13px; font-weight:700; color:#000; }
+.task-header { display:flex; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap; }
+.task-title { font-size:14px; font-weight:600; }
+.task-cat-tag { font-family:'JetBrains Mono',monospace; font-size:9px; font-weight:700; letter-spacing:1px; text-transform:uppercase; padding:2px 7px; border-radius:4px; color:var(--task-color); background:rgba(255,255,255,0.05); border:1px solid var(--task-color); opacity:0.7; }
+.task-desc { font-size:12px; color:var(--muted); line-height:1.5; margin-bottom:8px; }
+.task-meta-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.task-reports { display:flex; flex-wrap:wrap; gap:4px; }
+.task-report { font-family:'JetBrains Mono',monospace; font-size:10px; padding:2px 7px; border-radius:4px; background:rgba(79,156,249,0.08); color:#4f9cf9; border:1px solid rgba(79,156,249,0.2); }
+.task-done-stamp { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--pri-ok); display:none; }
+.task.done .task-done-stamp { display:inline; }
+.task-right { display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+.pri-badge { font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:700; padding:3px 8px; border-radius:6px; white-space:nowrap; }
+.pri-1 { background:rgba(239,68,68,0.15); color:var(--pri-1); border:1px solid rgba(239,68,68,0.3); }
+.pri-2 { background:rgba(249,115,22,0.15); color:var(--pri-2); border:1px solid rgba(249,115,22,0.3); }
+.pri-3 { background:rgba(234,179,8,0.15); color:var(--pri-3); border:1px solid rgba(234,179,8,0.3); }
+.task-duration { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--dim); }
+.alert-banner { display:flex; gap:10px; align-items:flex-start; background:rgba(239,68,68,0.07); border:1px solid rgba(239,68,68,0.2); border-radius:10px; padding:10px 14px; margin-bottom:8px; font-size:12px; color:#fca5a5; line-height:1.5; }
+
+/* SUMMARY */
+.summary-bar { position:fixed; bottom:0; left:0; right:0; background:rgba(8,12,20,0.95); border-top:1px solid var(--border); backdrop-filter:blur(12px); padding:10px 24px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; z-index:100; }
+.summary-stats { display:flex; gap:16px; flex-wrap:wrap; }
+.summary-stat { display:flex; align-items:center; gap:8px; }
+.summary-dot { width:8px; height:8px; border-radius:50%; }
+.summary-text { font-size:12px; color:var(--muted); }
+.summary-text strong { color:var(--text); }
+.save-status { font-size:11px; color:var(--pri-ok); font-family:'JetBrains Mono',monospace; }
+
+/* HISTORY */
+.history-controls { display:flex; gap:12px; margin-bottom:24px; flex-wrap:wrap; }
+.history-select { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px 14px; color:var(--text); font-family:'Space Grotesk',sans-serif; font-size:13px; outline:none; cursor:pointer; }
+.history-select:focus { border-color:var(--apertura); }
+.history-empty { text-align:center; padding:60px 20px; color:var(--muted); }
+.history-empty-icon { font-size:40px; margin-bottom:12px; opacity:0.5; }
+.compare-table { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
+.compare-table th { text-align:left; padding:12px 14px; font-size:11px; font-weight:600; letter-spacing:0.8px; text-transform:uppercase; color:var(--muted); border-bottom:1px solid var(--border); }
+.compare-table td { padding:14px; border-bottom:1px solid rgba(30,45,71,0.5); }
+.compare-table tr:last-child td { border-bottom:none; }
+.compare-name { display:flex; align-items:center; gap:10px; font-weight:600; }
+.compare-avatar { width:28px; height:28px; border-radius:50%; background:linear-gradient(135deg,var(--apertura),var(--inventario)); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px; color:#fff; }
+.mini-bar { width:100px; height:6px; background:var(--border); border-radius:3px; overflow:hidden; display:inline-block; vertical-align:middle; }
+.mini-fill { height:100%; border-radius:3px; }
+.pct-text { font-family:'JetBrains Mono',monospace; font-weight:700; }
+.day-detail-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:16px; }
+.day-detail-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap:wrap; gap:8px; }
+.day-detail-name { display:flex; align-items:center; gap:10px; }
+.day-detail-stats { display:flex; gap:16px; font-size:12px; color:var(--muted); }
+.day-detail-stats strong { color:var(--text); font-family:'JetBrains Mono',monospace; }
+.timeline-log { display:flex; flex-direction:column; gap:6px; }
+.log-entry { display:flex; align-items:center; gap:12px; padding:8px 12px; background:var(--bg2); border-radius:8px; font-size:12px; }
+.log-time { font-family:'JetBrains Mono',monospace; color:var(--apertura); font-weight:600; min-width:50px; }
+.log-task { color:var(--text); flex:1; }
+.log-cat { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+/* RESPONSIVE */
+@media (orientation:portrait),(max-width:600px) {
+  .wrapper { padding:20px 12px 90px; }
+  .task { grid-template-columns:auto 1fr; }
+  .task-right { display:none; }
+  .header { padding:14px 16px; }
+  .tabs { padding:0 12px; top:64px; }
+  .tab { padding:12px 14px; font-size:12px; }
+  .shift-time { font-size:17px; min-width:70px; }
+  .login-card { padding:28px 22px; }
+  .compare-table { font-size:12px; }
+  .compare-table th, .compare-table td { padding:10px 8px; }
+  .mini-bar { width:60px; }
+  .summary-bar { padding:8px 14px; }
+  .summary-stats { gap:10px; }
+  .day-detail-stats { gap:10px; }
+}
+</style>
+</head>
+<body>
+
+<div class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <div class="login-kicker">CENDIS · Supervisor Logístico</div>
+    <div class="login-title">¿Quién inicia turno?</div>
+    <div class="login-sub">Selecciona tu nombre para registrar las tareas del día. No se requiere contraseña.</div>
+    <div id="loginContent"><div class="login-loading">Cargando supervisores…</div></div>
+  </div>
+</div>
+
+<div id="app" style="display:none;">
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="kicker">CENDIS · Rutina Diaria</div>
+        <h1>Tareas del <span>Supervisor</span></h1>
+      </div>
+      <div class="user-chip">
+        <div class="user-chip-avatar" id="chipAvatar">?</div>
+        <div>
+          <div class="user-chip-name" id="chipName">—</div>
+          <div class="user-chip-date" id="chipDate">—</div>
+        </div>
+        <button class="logout-btn" onclick="logout()" title="Cerrar sesión">⏏</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="showPanel('today', this)">📋 Tareas de hoy</div>
+    <div class="tab" onclick="showPanel('history', this)">📊 Historial</div>
+  </div>
+
+  <div class="panel active" id="panel-today">
+    <div class="wrapper">
+      <div class="progress-header">
+        <span class="progress-label">Avance del día</span>
+        <span class="progress-count" id="progressCount">0 / 0</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      <div id="timeline"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-history">
+    <div class="wrapper">
+      <div class="history-controls">
+        <select class="history-select" id="histDate" onchange="renderHistory()"></select>
+        <select class="history-select" id="histView" onchange="renderHistory()">
+          <option value="compare">Comparar supervisores</option>
+          <option value="detail">Detalle por supervisor</option>
+        </select>
+      </div>
+      <div id="historyContent"></div>
+    </div>
+  </div>
+
+  <div class="summary-bar">
+    <div class="summary-stats">
+      <div class="summary-stat"><div class="summary-dot" style="background:var(--pri-1)"></div><span class="summary-text">Críticas: <strong id="cnt-1">0</strong></span></div>
+      <div class="summary-stat"><div class="summary-dot" style="background:var(--pri-2)"></div><span class="summary-text">Importantes: <strong id="cnt-2">0</strong></span></div>
+      <div class="summary-stat"><div class="summary-dot" style="background:var(--pri-3)"></div><span class="summary-text">Rutina: <strong id="cnt-3">0</strong></span></div>
+    </div>
+    <div class="save-status" id="saveStatus">✓ Guardado en la nube</div>
+  </div>
+</div>
+
+<script>
+const SHIFTS = [
+  { time:'07:00', name:'Apertura de turno', tasks:[
+    { id:'t01', cat:'apertura', pri:1, title:'Verificar contenedores en puerta de recepción', desc:'Revisar qué mercancía llegó durante la noche o está esperando ser recibida. Validar las citas programadas del día.', reports:['R042','ASN'], duration:'15 min' },
+    { id:'t02', cat:'apertura', pri:1, title:'Revisar puestos críticos bajo ROP', desc:'Identificar qué puestos de picking amanecieron por debajo del punto de reorden. Generar o verificar tareas de reposición.', reports:['R031','R119'], duration:'15 min' },
+    { id:'t03', cat:'apertura', pri:1, title:'Revisar unidades pendientes del día anterior', desc:'Ver qué quedó sin despachar. Determinar si se puede recuperar o si ya está cancelado.', reports:['R122','R121'], duration:'10 min' },
+    { id:'t04', cat:'apertura', pri:2, title:'Verificar contenedores bloqueados (WIP/X)', desc:'Revisar el inventario de almacenaje buscando contenedores con estatus T (WIP) o X (vencido) que requieran gestión.', reports:['R033'], duration:'10 min' },
+  ]},
+  { time:'07:30', name:'Arranque de operaciones', tasks:[
+    { id:'t05', cat:'recepcion', pri:1, title:'Coordinar apertura de citas de recepción', desc:'Abrir las citas del día en el sistema. Asignar puertas y operarios de recepción según el volumen esperado.', reports:['ASN','R000'], duration:'20 min' },
+    { id:'t06', cat:'despacho', pri:1, title:'Revisar avance de despacho y OLA activa', desc:'Verificar el estado de la OLA en curso: fill rate, unidades asignadas vs despachadas y zonas atrasadas.', reports:['R049a','R080','R004'], duration:'15 min' },
+    { id:'t07', cat:'inventario', pri:2, title:'Asignar conteos cíclicos del día', desc:'Revisar las ubicaciones programadas para conteo. Asignar operarios y entregar las listas del día.', reports:['R028','R020'], duration:'10 min' },
+  ]},
+  { time:'09:00', name:'Primera revisión operativa', tasks:[
+    { id:'t08', cat:'recepcion', pri:1, title:'Revisar productividad de recepción', desc:'Verificar el ritmo de recepción de los operarios. Identificar acumulación en puerta que requiera refuerzo.', reports:['R085','R042','R111'], duration:'10 min' },
+    { id:'t09', cat:'despacho', pri:1, title:'Monitorear avance de picking por zona', desc:'Revisar el % de avance por zona. Detectar cuellos de botella y redistribuir personal si es necesario.', reports:['R080','R095','R049'], duration:'15 min' },
+    { id:'t10', cat:'despacho', pri:2, title:'Verificar ítems con brecha stock vs demanda', desc:'Identificar ítems donde las unidades en puesto no cubren la demanda. Activar reposiciones urgentes.', reports:['R120','R031'], duration:'15 min' },
+    { id:'t11', cat:'recepcion', pri:2, title:'Controlar almacenaje de mercancía recibida', desc:'Verificar que la mercancía recibida pase a almacenaje y no se acumule en ubicaciones temporales.', reports:['R053','R092'], duration:'10 min' },
+  ]},
+  { time:'11:00', name:'Gestión de calidad e inventario', tasks:[
+    { id:'t12', cat:'inventario', pri:2, title:'Verificar doble ubicación de ítems', desc:'Revisar el reporte de doble ubicación y corregir en sistema para evitar fallas de inventario en el despacho.', reports:['R081'], duration:'20 min', alert:'Ítems con doble ubicación pueden causar cancelaciones en la OLA activa.' },
+    { id:'t13', cat:'inventario', pri:2, title:'Supervisar conteos cíclicos en curso', desc:'Verificar que los conteos asignados estén siendo ejecutados. Revisar discrepancias y aplicar ajustes.', reports:['R028','R150','R025'], duration:'20 min' },
+    { id:'t14', cat:'despacho', pri:1, title:'Revisar fill rate de la OLA', desc:'Medir el nivel de cumplimiento en tiempo real. Identificar ítems con fill rate bajo y tomar acción correctiva.', reports:['R045','R049a'], duration:'15 min' },
+  ]},
+  { time:'13:00', name:'Revisión de medio día', tasks:[
+    { id:'t15', cat:'despacho', pri:1, title:'Verificar contenedores sin enviar', desc:'Identificar contenedores generados que no han salido al camión. Priorizar despacho antes del cierre de ruta.', reports:['R013','R004','R009'], duration:'15 min' },
+    { id:'t16', cat:'recepcion', pri:2, title:'Revisar devoluciones y faltantes de proveedores', desc:'Consolidar novedades de recepción del día: faltantes y devoluciones por proveedor para registrar en sistema.', reports:['R034','R117'], duration:'15 min' },
+    { id:'t17', cat:'inventario', pri:2, title:'Revisar tareas de reposición pendientes', desc:'Verificar que las reposiciones generadas estén completadas. Reasignar las que llevan más tiempo del esperado.', reports:['R119','R093'], duration:'10 min' },
+    { id:'t18', cat:'despacho', pri:2, title:'Monitorear productividad del equipo de picking', desc:'Comparar productividad acumulada vs meta. Tomar acción si hay operarios muy por debajo del promedio.', reports:['R049'], duration:'10 min' },
+  ]},
+  { time:'15:00', name:'Segunda revisión operativa', tasks:[
+    { id:'t19', cat:'despacho', pri:1, title:'Verificar unidades canceladas por wave', desc:'Revisar cancelaciones acumuladas. Identificar causa raíz: falta de stock, conteo desactualizado o problema de ubicación.', reports:['R121','R081','R020'], duration:'15 min' },
+    { id:'t20', cat:'inventario', pri:2, title:'Controlar ubicaciones temporales', desc:'Verificar que no haya mercancía acumulada en temporales. Todo lo recibido debe estar en su ubicación definitiva.', reports:['R053','R033'], duration:'10 min' },
+    { id:'t21', cat:'recepcion', pri:2, title:'Revisar productividad de almacenaje', desc:'Contrastar el ritmo de almacenaje total del CENDIS con el volumen recibido. Detectar rezagos.', reports:['R092','R094'], duration:'10 min' },
+    { id:'t22', cat:'despacho', pri:1, title:'Verificar carga de camiones por tienda', desc:'Para cada destino con salida en este turno, verificar que la carga esté completa y el camión listo.', reports:['R009','R013','R004'], duration:'20 min' },
+  ]},
+  { time:'16:00', name:'Cierre de turno', tasks:[
+    { id:'t23', cat:'cierre', pri:1, title:'Consolidar fill rate del día', desc:'Calcular el fill rate final de todas las OLAs del turno. Documentar causas de bajo cumplimiento.', reports:['R049a','R045'], duration:'20 min' },
+    { id:'t24', cat:'cierre', pri:1, title:'Revisar ajustes de inventario del día', desc:'Revisar todos los ajustes realizados durante el turno, su costo total y los usuarios que los ejecutaron.', reports:['R025'], duration:'15 min' },
+    { id:'t25', cat:'cierre', pri:2, title:'Verificar conteos cíclicos completados', desc:'Confirmar que todas las ubicaciones programadas en R028 fueron contadas. Registrar pendientes para el día siguiente.', reports:['R028','R150'], duration:'10 min' },
+    { id:'t26', cat:'cierre', pri:2, title:'Revisar ítems de mayor rotación', desc:'Analizar los ítems de mayor rotación del día para validar que el ROP esté bien calibrado para mañana.', reports:['R140','R012'], duration:'10 min' },
+    { id:'t27', cat:'cierre', pri:1, title:'Entrega de turno', desc:'Documentar: fill rate del día, unidades pendientes, ajustes críticos, ítems bloqueados y tareas abiertas.', reports:['R122','R033','R053','R081'], duration:'15 min' },
+  ]},
+];
+
+const CAT_COLORS = { apertura:'#38bdf8', recepcion:'#34d399', despacho:'#f97316', inventario:'#a78bfa', cierre:'#fb7185' };
+const TOTAL_TASKS = SHIFTS.reduce((a,s)=>a+s.tasks.length,0);
+
+let currentUser = null, todayKey = null, dayState = {};
+
+function todayDate() { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function nowTime() { const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function initials(name) { return name.trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase(); }
+
+async function getSupervisors() {
+  try { const r = await window.storage.get('supervisors', true); return r ? JSON.parse(r.value) : []; }
+  catch { return []; }
+}
+async function addSupervisor(name) {
+  const list = await getSupervisors();
+  if (!list.includes(name)) { list.push(name); try { await window.storage.set('supervisors', JSON.stringify(list), true); } catch {} }
+}
+function dayStorageKey(date, user) { return `history:${date}:${user}`; }
+
+async function loadDayState() {
+  try {
+    const r = await window.storage.get(dayStorageKey(todayKey, currentUser), true);
+    if (r) { const d = JSON.parse(r.value); dayState = d.completedAt || {}; } else dayState = {};
+  } catch { dayState = {}; }
+}
+async function saveDayState() {
+  const done = Object.keys(dayState).length;
+  const payload = { supervisor:currentUser, date:todayKey, completedAt:dayState, totalTasks:TOTAL_TASKS, doneTasks:done, fillRate:Math.round(done/TOTAL_TASKS*100), updatedAt:nowTime() };
+  const el = document.getElementById('saveStatus');
+  el.textContent = '⟳ Guardando…'; el.style.color = 'var(--muted)';
+  try { await window.storage.set(dayStorageKey(todayKey, currentUser), JSON.stringify(payload), true); el.textContent='✓ Guardado en la nube'; el.style.color='var(--pri-ok)'; }
+  catch { el.textContent='⚠ Error al guardar'; el.style.color='var(--pri-1)'; }
+}
+
+async function initLogin() {
+  const list = await getSupervisors();
+  const content = document.getElementById('loginContent');
+  let html = '';
+  if (list.length) {
+    html += '<div class="login-label">Supervisores registrados</div><div class="supervisor-list">';
+    list.forEach(name => { html += `<button class="supervisor-btn" onclick="login('${name.replace(/'/g,"\\'")}')"><div class="supervisor-avatar">${initials(name)}</div>${name}</button>`; });
+    html += '</div><div class="divider-text">o agrega uno nuevo</div>';
+  } else { html += '<div class="login-label">Registra el primer supervisor</div>'; }
+  html += `<div class="new-user-row"><input class="login-input" id="newUserInput" placeholder="Nombre y apellido" onkeydown="if(event.key==='Enter')loginNew()"><button class="btn-primary" onclick="loginNew()">Entrar</button></div>`;
+  content.innerHTML = html;
+}
+async function loginNew() {
+  const input = document.getElementById('newUserInput');
+  const name = input.value.trim();
+  if (!name) { input.focus(); return; }
+  await addSupervisor(name); login(name);
+}
+async function login(name) {
+  currentUser = name; todayKey = todayDate();
+  await loadDayState();
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('chipAvatar').textContent = initials(name);
+  document.getElementById('chipName').textContent = name;
+  document.getElementById('chipDate').textContent = todayKey;
+  renderTimeline(); updateSummary();
+}
+function logout() {
+  currentUser = null; dayState = {};
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('loginScreen').classList.remove('hidden');
+  initLogin();
+}
+
+function renderTimeline() {
+  let html = '';
+  SHIFTS.forEach(shift => {
+    html += `<div class="shift-block"><div class="shift-label"><div class="shift-time">${shift.time}</div><div class="shift-name">${shift.name}</div><div class="shift-line"></div></div><div class="tasks">`;
+    shift.tasks.forEach(task => {
+      const doneTime = dayState[task.id]; const done = !!doneTime;
+      html += `<div class="task ${done?'done':''}" data-cat="${task.cat}" onclick="toggleTask('${task.id}')">
+        <div><div class="task-checkbox"></div></div>
+        <div class="task-body">
+          <div class="task-header"><div class="task-title">${task.title}</div><div class="task-cat-tag">${task.cat}</div></div>
+          ${task.alert?`<div class="alert-banner">⚠️ ${task.alert}</div>`:''}
+          <div class="task-desc">${task.desc}</div>
+          <div class="task-meta-row"><div class="task-reports">${task.reports.map(r=>`<span class="task-report">${r}</span>`).join('')}</div><span class="task-done-stamp">✓ ${doneTime||''}</span></div>
+        </div>
+        <div class="task-right"><div class="pri-badge pri-${task.pri}">${task.pri===1?'🔴 CRÍTICA':task.pri===2?'🟠 IMPORTANTE':'🟡 RUTINA'}</div><div class="task-duration">⏱ ${task.duration}</div></div>
+      </div>`;
+    });
+    html += `</div></div>`;
+  });
+  document.getElementById('timeline').innerHTML = html;
+  updateProgress();
+}
+async function toggleTask(id) {
+  if (dayState[id]) delete dayState[id]; else dayState[id] = nowTime();
+  renderTimeline(); await saveDayState();
+}
+function updateProgress() {
+  const done = Object.keys(dayState).length;
+  document.getElementById('progressCount').textContent = `${done} / ${TOTAL_TASKS}`;
+  document.getElementById('progressFill').style.width = (done/TOTAL_TASKS*100)+'%';
+}
+function updateSummary() {
+  let c1=0,c2=0,c3=0;
+  SHIFTS.forEach(s=>s.tasks.forEach(t=>{ if(t.pri===1)c1++; else if(t.pri===2)c2++; else c3++; }));
+  document.getElementById('cnt-1').textContent=c1; document.getElementById('cnt-2').textContent=c2; document.getElementById('cnt-3').textContent=c3;
+}
+
+function showPanel(name, el) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  el.classList.add('active');
+  if (name==='history') initHistory();
+}
+
+async function initHistory() {
+  let keys = [];
+  try { const r = await window.storage.list('history:', true); keys = r ? r.keys : []; } catch { keys = []; }
+  const dates = [...new Set(keys.map(k=>k.split(':')[1]))].sort().reverse();
+  const sel = document.getElementById('histDate');
+  if (!dates.length) sel.innerHTML = `<option>${todayKey||todayDate()}</option>`;
+  else sel.innerHTML = dates.map(d=>`<option value="${d}">${d}${d===todayDate()?' (hoy)':''}</option>`).join('');
+  renderHistory();
+}
+async function renderHistory() {
+  const date = document.getElementById('histDate').value;
+  const view = document.getElementById('histView').value;
+  const content = document.getElementById('historyContent');
+  content.innerHTML = '<div class="history-empty">Cargando…</div>';
+  let keys = [];
+  try { const r = await window.storage.list(`history:${date}:`, true); keys = r ? r.keys : []; } catch { keys = []; }
+  if (!keys.length) { content.innerHTML = `<div class="history-empty"><div class="history-empty-icon">📭</div>No hay registros para esta fecha.</div>`; return; }
+  const records = [];
+  for (const k of keys) { try { const r = await window.storage.get(k, true); if (r) records.push(JSON.parse(r.value)); } catch {} }
+  records.sort((a,b)=>b.fillRate-a.fillRate);
+
+  if (view==='compare') {
+    let html = `<table class="compare-table"><thead><tr><th>Supervisor</th><th>Avance</th><th>Tareas</th><th>Última act.</th></tr></thead><tbody>`;
+    records.forEach(rec=>{
+      const color = rec.fillRate>=80?'var(--pri-ok)':rec.fillRate>=50?'var(--pri-2)':'var(--pri-1)';
+      html += `<tr><td><div class="compare-name"><div class="compare-avatar">${initials(rec.supervisor)}</div>${rec.supervisor}</div></td>
+        <td><div class="mini-bar"><div class="mini-fill" style="width:${rec.fillRate}%;background:${color}"></div></div><span class="pct-text" style="color:${color};margin-left:8px;">${rec.fillRate}%</span></td>
+        <td><span class="pct-text">${rec.doneTasks}</span> / ${rec.totalTasks}</td>
+        <td style="color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:11px;">${rec.updatedAt||'—'}</td></tr>`;
+    });
+    html += `</tbody></table>`;
+    content.innerHTML = html;
+  } else {
+    let html = '';
+    records.forEach(rec=>{
+      const entries = Object.entries(rec.completedAt||{}).map(([tid,time])=>{ const task=findTask(tid); return task?{time,task}:null; }).filter(Boolean).sort((a,b)=>a.time.localeCompare(b.time));
+      const color = rec.fillRate>=80?'var(--pri-ok)':rec.fillRate>=50?'var(--pri-2)':'var(--pri-1)';
+      html += `<div class="day-detail-card"><div class="day-detail-header"><div class="day-detail-name"><div class="compare-avatar">${initials(rec.supervisor)}</div><strong>${rec.supervisor}</strong></div>
+        <div class="day-detail-stats"><span>Avance: <strong style="color:${color}">${rec.fillRate}%</strong></span><span>Completadas: <strong>${rec.doneTasks}/${rec.totalTasks}</strong></span></div></div>
+        <div class="timeline-log">${entries.length? entries.map(e=>`<div class="log-entry"><span class="log-time">${e.time}</span><div class="log-cat" style="background:${CAT_COLORS[e.task.cat]}"></div><span class="log-task">${e.task.title}</span></div>`).join('') : '<div style="color:var(--muted);font-size:12px;padding:8px;">Sin tareas registradas.</div>'}</div></div>`;
+    });
+    content.innerHTML = html;
+  }
+}
+function findTask(id) { for (const s of SHIFTS) for (const t of s.tasks) if (t.id===id) return t; return null; }
+
+initLogin();
+</script>
+</body>
+</html>
